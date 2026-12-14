@@ -261,13 +261,16 @@ def supabase_config() -> dict[str, Any]:
         "SUPABASE_PUBLISHABLE_KEY",
         "sb_publishable_kaBe-YRfuxJA6F1ZyyfzhQ_YT2vaFkN",
     )
+    captcha_site_key = os.getenv("SUPABASE_CAPTCHA_SITE_KEY", "").strip()
     parsed = urlparse(url)
     valid_url = parsed.scheme == "https" and bool(parsed.netloc)
     valid_key = publishable_key.startswith("sb_publishable_")
+    configured = valid_url and valid_key
     return {
-        "configured": valid_url and valid_key,
-        "url": url if valid_url and valid_key else "",
-        "publishable_key": publishable_key if valid_url and valid_key else "",
+        "configured": configured,
+        "url": url if configured else "",
+        "publishable_key": publishable_key if configured else "",
+        "captcha_site_key": captcha_site_key if configured else "",
     }
 
 

@@ -58,6 +58,7 @@ window.addEventListener("keydown", event => {
 const pageLoaders = {};
 
 const cloud = { config: null, session: null, user: null };
+const authCaptcha = { token: null, widgetId: null, scriptPromise: null };
 const cloudSessionKey = "bbotbay.auth.session.v1";
 let authMode = "signin";
 
@@ -98,17 +99,82 @@ function saveCloudSession(session) {
   return cloud.session;
 }
 
-async function supabaseRequest(path, { method = "GET", body, session, headers = {}, redirectTo } = {}) {
+function removeAuthCaptcha() {
+  if (authCaptcha.widgetId && window.turnstile) window.turnstile.remove(authCaptcha.widgetId);
+  authCaptcha.widgetId = null;
+  authCaptcha.token = null;
+}
+
+function resetAuthCaptcha() {
+  authCaptcha.token = null;
+  if (authCaptcha.widgetId && window.turnstile) window.turnstile.reset(authCaptcha.widgetId);
+}
+
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve();
+  if (authCaptcha.scriptPromise) return authCaptcha.scriptPromise;
+  authCaptcha.scriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (window.turnstile) resolve();
+      else {
+        authCaptcha.scriptPromise = null;
+        reject(new Error("The CAPTCHA service did not initialize. Please try again."));
+      }
+    };
+    script.onerror = () => {
+      authCaptcha.scriptPromise = null;
+      reject(new Error("Could not load CAPTCHA. Check your internet connection and try again."));
+    };
+    document.head.appendChild(script);
+  });
+  return authCaptcha.scriptPromise;
+}
+
+async function renderAuthCaptcha(modal) {
+  const siteKey = cloud.config?.captcha_site_key;
+  const container = $("#auth-captcha", modal);
+  if (!siteKey || !container) return;
+  try {
+    await loadTurnstile();
+    if (!container.isConnected) return;
+    authCaptcha.widgetId = window.turnstile.render(container, {
+      sitekey: siteKey,
+      callback: token => { authCaptcha.token = token; },
+      "expired-callback": () => { authCaptcha.token = null; },
+      "error-callback": () => {
+        authCaptcha.token = null;
+        showAuthMessage("CAPTCHA verification failed. Please try again.", true);
+      },
+    });
+  } catch (error) {
+    showAuthMessage(error.message, true);
+  }
+}
+
+function getAuthCaptchaToken() {
+  if (!cloud.config?.captcha_site_key) return undefined;
+  if (!authCaptcha.token) throw new Error("Complete the CAPTCHA check before continuing.");
+  return authCaptcha.token;
+}
+
+async function supabaseRequest(path, { method = "GET", body, session, headers = {}, redirectTo, captchaToken } = {}) {
   if (!cloud.config?.configured) throw new Error("Cloud sign-in is not configured for this app.");
   const requestHeaders = { apikey: cloud.config.publishable_key, ...headers };
   if (body !== undefined) requestHeaders["Content-Type"] = "application/json";
   if (session?.access_token) requestHeaders.Authorization = `Bearer ${session.access_token}`;
   const url = new URL(path, cloud.config.url);
   if (redirectTo) url.searchParams.set("redirect_to", redirectTo);
+  const requestBody = captchaToken && body && typeof body === "object"
+    ? { ...body, gotrue_meta_security: { captcha_token: captchaToken } }
+    : body;
   const response = await fetch(url, {
     method,
     headers: requestHeaders,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
   });
   const responseBody = await response.text();
   const payload = responseBody ? JSON.parse(responseBody) : null;
@@ -205,6 +271,7 @@ async function loadCloudConfig() {
 }
 
 function openAccountModal(mode = "signin") {
+  removeAuthCaptcha();
   authMode = mode;
   const modal = $("#modal");
   const modalRoot = $("#modal-backdrop");
@@ -234,6 +301,7 @@ function openAccountModal(mode = "signin") {
       ${updatingPassword ? "" : `<label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>`}
       ${isRecovery ? "" : `<label>${updatingPassword ? "New password" : "Password"}<input name="password" type="password" autocomplete="${updatingPassword ? "new-password" : "current-password"}" minlength="8" maxlength="128" required></label>`}
       ${mode === "signup" || updatingPassword ? `<label>Confirm password<input name="password_confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>` : ""}
+      ${!updatingPassword && cloud.config?.captcha_site_key ? `<div id="auth-captcha" class="auth-captcha"></div>` : ""}
       <button class="primary-button" type="submit">${updatingPassword ? "Save new password" : isRecovery ? "Email reset link" : mode === "signup" ? "Create account" : "Sign in"}</button>
       <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
     </form>
@@ -245,6 +313,7 @@ function openAccountModal(mode = "signin") {
     button.addEventListener("click", () => openAccountModal(button.dataset.authMode));
   });
   $("#account-form").addEventListener("submit", submitAccountForm);
+  renderAuthCaptcha(modal);
   $("[name=email]", modal)?.focus();
 }
 
@@ -260,6 +329,7 @@ async function submitAccountForm(event) {
   const form = event.currentTarget;
   const values = Object.fromEntries(new FormData(form));
   const submit = $("button[type=submit]", form);
+  let captchaToken;
   submit.disabled = true;
   showAuthMessage("Please wait…");
   try {
@@ -267,6 +337,7 @@ async function submitAccountForm(event) {
       if (values.password !== values.password_confirm) throw new Error("The passwords do not match.");
       if (values.password.length < 8) throw new Error("Use a password with at least 8 characters.");
     }
+    if (["signup", "signin", "reset"].includes(authMode)) captchaToken = getAuthCaptchaToken();
     if (authMode === "signup") {
       const result = await supabaseRequest("/auth/v1/signup", {
         method: "POST",
@@ -275,6 +346,7 @@ async function submitAccountForm(event) {
           password: values.password,
         },
         redirectTo: window.location.origin + window.location.pathname,
+        captchaToken,
       });
       if (result.access_token) {
         saveCloudSession(result);
@@ -290,6 +362,7 @@ async function submitAccountForm(event) {
       const result = await supabaseRequest("/auth/v1/token?grant_type=password", {
         method: "POST",
         body: { email: values.email, password: values.password },
+        captchaToken,
       });
       saveCloudSession(result);
       const user = await currentCloudUser();
@@ -304,6 +377,7 @@ async function submitAccountForm(event) {
         method: "POST",
         body: { email: values.email },
         redirectTo: window.location.origin + window.location.pathname,
+        captchaToken,
       });
       showAuthMessage("If that email has an account, a password reset link is on its way.");
     } else if (authMode === "update") {
@@ -320,6 +394,7 @@ async function submitAccountForm(event) {
   } catch (error) {
     showAuthMessage(error.message, true);
   } finally {
+    if (captchaToken) resetAuthCaptcha();
     if (submit.isConnected) submit.disabled = false;
   }
 }
@@ -725,7 +800,7 @@ $("#global-search").addEventListener("keydown", event => {
   if (match) goToPage(match);
 });
 
-function closeModal() { $("#modal-backdrop").hidden = true; $("#modal").innerHTML = ""; }
+function closeModal() { removeAuthCaptcha(); $("#modal-backdrop").hidden = true; $("#modal").innerHTML = ""; }
 $("#modal-backdrop").addEventListener("click", event => { if (event.target === $("#modal-backdrop")) closeModal(); });
 
 function debounce(callback, delay) {

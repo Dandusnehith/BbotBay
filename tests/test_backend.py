@@ -52,10 +52,34 @@ def test_cloud_backup_round_trip_is_validated(monkeypatch, tmp_path) -> None:
 def test_supabase_config_never_exposes_a_secret_key(monkeypatch) -> None:
     monkeypatch.setenv("SUPABASE_URL", "https://project.supabase.co")
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_secret_not_for_browsers")
+    monkeypatch.setenv("SUPABASE_CAPTCHA_SITE_KEY", "site-key")
+    monkeypatch.setenv("SUPABASE_CAPTCHA_SECRET_KEY", "never-return-this")
 
     response = client.get("/api/supabase/config")
     assert response.status_code == 200
-    assert response.json() == {"configured": False, "url": "", "publishable_key": ""}
+    assert response.json() == {
+        "configured": False,
+        "url": "",
+        "publishable_key": "",
+        "captcha_site_key": "",
+    }
+
+
+def test_supabase_config_exposes_only_the_public_captcha_site_key(monkeypatch) -> None:
+    monkeypatch.setenv("SUPABASE_URL", "https://project.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_public-key")
+    monkeypatch.setenv("SUPABASE_CAPTCHA_SITE_KEY", "public-site-key")
+    monkeypatch.setenv("SUPABASE_CAPTCHA_SECRET_KEY", "never-return-this")
+
+    response = client.get("/api/supabase/config")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "configured": True,
+        "url": "https://project.supabase.co",
+        "publishable_key": "sb_publishable_public-key",
+        "captcha_site_key": "public-site-key",
+    }
 
 
 def test_dashboard() -> None:

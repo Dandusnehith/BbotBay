@@ -320,6 +320,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .auth-switch button.active { color: var(--text); border-color: var(--accent); }
 .auth-message { min-height: 20px; margin: 10px 0 0; color: var(--muted); line-height: 1.5; }
 .auth-message.error { color: var(--red); }
+.auth-captcha { display:flex;justify-content:center;min-height:65px;overflow-x:auto; }
 .account-email { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--muted); padding: 8px 10px; font-size: 12px; }
 .account-open { margin-top: 12px; }
 .modal-close { float: right; }

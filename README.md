@@ -58,6 +58,8 @@ For your own Supabase project, set these environment variables before launching 
 ```powershell
 $env:SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co"
 $env:SUPABASE_PUBLISHABLE_KEY = "sb_publishable_..."
+# Optional: public Cloudflare Turnstile site key. Keep its secret in Supabase only.
+$env:SUPABASE_CAPTCHA_SITE_KEY = "YOUR_TURNSTILE_SITE_KEY"
 python app.py
 ```
 
@@ -65,11 +67,12 @@ Then:
 
 1. Link the Supabase CLI to a project you control with `supabase link --project-ref YOUR_PROJECT_REF`, then apply the migrations in order with `supabase db push --remote`. They create a private backup table with RLS and owner-only access, and restrict execution of the internal RLS event trigger when present.
 2. In **Authentication → URL Configuration**, set the app site URL and allow the local callback `http://127.0.0.1:8765/`. Add `http://localhost:8765/` too if you use that hostname.
-3. Keep email confirmations enabled. Set up a custom SMTP provider before inviting users: Supabase's default email sender is for testing and only sends to pre-authorized team addresses, with strict rate limits.
-4. In BbotBay, open **Settings → Storage** to create an account. Follow the email link, sign in, then use **Back up workspace** or **Restore backup** when you choose.
-5. Test the RLS policies with the included `supabase/tests/workspace_snapshots_rls_test.sql` before publishing a fork. Review Supabase Auth rate limits and enable CAPTCHA/bot protection for public sign-up.
+3. Keep email confirmations enabled. Configure a [custom SMTP provider](https://supabase.com/docs/guides/auth/auth-smtp) under **Authentication → SMTP Settings**, verify your sender domain's DNS records, and use a sender address on that domain. Supabase's default sender is for testing only; it is restricted to project team addresses and currently limited to two messages per hour.
+4. For public sign-up, create a [Cloudflare Turnstile widget](https://developers.cloudflare.com/turnstile/get-started/) for the app's local hostname (`127.0.0.1`; add `localhost` if you use it), enable CAPTCHA under **Authentication → Bot and Abuse Protection**, and store the Turnstile **secret** in Supabase only. Set `SUPABASE_CAPTCHA_SITE_KEY` to the matching public site key before launching BbotBay; the app sends its token with sign-up, sign-in, and password-reset requests.
+5. In BbotBay, open **Settings → Storage** to create an account. Follow the email link, sign in, then use **Back up workspace** or **Restore backup** when you choose.
+6. Test email verification, password reset, CAPTCHA, and the RLS policies (`supabase/tests/workspace_snapshots_rls_test.sql`) before inviting users. Review Supabase Auth rate limits and monitor email delivery.
 
-The hosted Supabase project used by the original build is only a development configuration. Before operating a public service, use a project you control, configure SMTP and abuse protections, and set your own project URL and publishable key. Supabase configuration is not a substitute for an internet-facing deployment: the FastAPI app deliberately binds to loopback and its Edge/Ollama features require the user's PC.
+The hosted Supabase project used by the original build is only a development configuration; it does not have production SMTP or CAPTCHA configured. Before inviting public users, use a project you control, configure SMTP and abuse protections, and set your own project URL and publishable key. Never commit SMTP or CAPTCHA secret keys. Supabase configuration is not a substitute for an internet-facing deployment: the FastAPI app deliberately binds to loopback and its Edge/Ollama features require the user's PC.
 
 ## Privacy and security
 
