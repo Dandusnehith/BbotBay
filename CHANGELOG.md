@@ -8,3 +8,4 @@
 - Added Microsoft Edge diagnostics and one-page browser checks
 - Added video library and content planner
 - Added task center, activity logs, settings, and database backups
+- Added the BbotBay coastal monogram and a sea-glass color system for dark and light themes

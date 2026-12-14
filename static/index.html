@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BbotBay — Creator Workspace</title>
+  <link rel="icon" type="image/svg+xml" href="/static/brand.svg">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-mark"><span>B</span></div>
-      <div><strong>BbotBay</strong><small>Creative OS</small></div>
+      <div class="brand-mark"><img class="brand-logo" src="/static/brand.svg" alt=""></div>
+      <div><strong>BbotBay</strong><small>Creator workspace</small></div>
     </div>
     <nav id="nav" aria-label="Primary navigation">
       <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span><span>Dashboard</span></button>
@@ -48,7 +49,7 @@
         <button class="primary-button" data-go="assistant">Ask BbotBay <span>→</span></button>
       </div>
       <div class="status-grid">
-        <article class="status-card status-purple">
+        <article class="status-card status-teal">
           <div class="status-icon ai-mark">AI</div><div><span>BbotBay AI</span><strong id="ai-card-status">Checking</strong></div><i class="status-led" id="ai-led"></i>
         </article>
         <article class="status-card">
@@ -141,7 +142,7 @@
       <div class="settings-layout">
         <aside class="settings-nav"><button class="active" data-settings="appearance">Appearance</button><button data-settings="ai">AI & Ollama</button><button data-settings="browser">Browser</button><button data-settings="storage">Storage</button><button data-settings="application">Application</button></aside>
         <div class="settings-content">
-          <article class="settings-panel active" data-settings-panel="appearance"><h2>Appearance</h2><div class="setting-row"><div><strong>Theme</strong><small>Choose the application color scheme</small></div><div class="segment" id="theme-segment"><button data-theme="dark" class="active">Dark</button><button data-theme="light">Light</button></div></div><div class="setting-row"><div><strong>Accent color</strong><small>Used for active controls and highlights</small></div><input id="accent-input" type="color" value="#c9ced1"></div><div class="setting-row"><div><strong>Interface scaling</strong><small>Adjust visual density</small></div><select id="scale-input"><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option></select></div></article>
+          <article class="settings-panel active" data-settings-panel="appearance"><h2>Appearance</h2><div class="setting-row"><div><strong>Theme</strong><small>Choose the application color scheme</small></div><div class="segment" id="theme-segment"><button data-theme="dark" class="active">Dark</button><button data-theme="light">Light</button></div></div><div class="setting-row"><div><strong>Accent color</strong><small>Used for active controls and highlights</small></div><input id="accent-input" type="color" value="#45a89d"></div><div class="setting-row"><div><strong>Interface scaling</strong><small>Adjust visual density</small></div><select id="scale-input"><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option></select></div></article>
           <article class="settings-panel" data-settings-panel="ai"><h2>AI & Ollama</h2><div class="form-row"><label>Ollama endpoint<input id="ollama-endpoint" type="url" value="http://127.0.0.1:11434"></label><button class="secondary-button" id="test-ollama">Test connection</button></div><label>Model<select id="settings-model"><option value="">No model selected</option></select></label><p id="ollama-message" class="help-text">Ollama must be running locally.</p></article>
           <article class="settings-panel" data-settings-panel="browser"><h2>Browser</h2><label>Microsoft Edge executable<input id="edge-path" type="text" placeholder="Auto-detected"></label><label>EdgeDriver executable<input id="driver-path" type="text" placeholder="Auto-detected"></label><button class="secondary-button" id="refresh-browser">Refresh diagnostics</button></article>
           <article class="settings-panel" data-settings-panel="storage"><h2>Storage</h2><div class="setting-row"><div><strong>Local database</strong><small id="db-location">data\bbotbay.db</small></div></div><button class="secondary-button" id="backup-db">Create backup</button><p id="backup-message" class="help-text"></p></article>
@@ -152,7 +153,7 @@
 
     <section id="about" class="page">
       <div class="page-heading"><div><p class="eyebrow">DS_DEX_DEV STUDIOS</p><h1>About BbotBay</h1></div></div>
-      <article class="panel about-card"><div class="about-logo">B</div><h2>BbotBay</h2><p class="about-version">Version 1.0.0</p><p>BbotBay is a local-first creative workspace for authorized browser testing, content planning, and AI-assisted organization.</p><div class="feature-pills"><span>Private by default</span><span>Local SQLite</span><span>Ollama compatible</span><span>Authorized testing</span></div></article>
+      <article class="panel about-card"><img class="about-logo" src="/static/brand.svg" alt="BbotBay logo"><h2>BbotBay</h2><p class="about-version">Version 1.0.0</p><p>BbotBay is a local-first creative workspace for authorized browser testing, content planning, and AI-assisted organization.</p><div class="feature-pills"><span>Private by default</span><span>Local SQLite</span><span>Ollama compatible</span><span>Authorized testing</span></div></article>
     </section>
   </main>
 

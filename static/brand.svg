@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">BbotBay</title>
+  <defs>
+    <linearGradient id="sea" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#55b9aa"/>
+      <stop offset="1" stop-color="#287d83"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#sea)"/>
+  <path d="M23 15h10a9 9 0 0 1 2 17 10 10 0 0 1-2 18H23V15Z" fill="#f3f5e9"/>
+  <path d="M24 32h9" fill="none" stroke="#378a83" stroke-linecap="round" stroke-width="4"/>
+  <circle cx="47" cy="16" r="4" fill="#edb27f"/>
+</svg>

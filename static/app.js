@@ -337,12 +337,12 @@ async function loadSettings() {
     document.body.classList.toggle("light", settings.theme === "light");
     $("#theme-segment").classList;
     $$("[data-theme]").forEach(button => button.classList.toggle("active", button.dataset.theme === settings.theme));
-    $("#accent-input").value = settings.accent || "#c9ced1";
+    $("#accent-input").value = settings.accent || "#45a89d";
     $("#scale-input").value = settings.scale || "100";
     $("#ollama-endpoint").value = settings.ollama_endpoint || "http://127.0.0.1:11434";
     $("#edge-path").value = settings.edge_path || "";
     $("#driver-path").value = settings.driver_path || "";
-    document.documentElement.style.setProperty("--accent", settings.accent || "#c9ced1");
+    document.documentElement.style.setProperty("--accent", settings.accent || "#45a89d");
     document.documentElement.style.zoom = `${settings.scale || "100"}%`;
     loadAssistant();
   } catch (error) { toast(error.message, "error"); }

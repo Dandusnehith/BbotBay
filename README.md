@@ -1,5 +1,7 @@
 # BbotBay
 
+![BbotBay logo](static/brand.svg)
+
 BbotBay is a local-first AI and browser workspace for authorized website testing, content planning, and creative organization.
 
 ![BbotBay dashboard](docs/bbotbay-dashboard.png)

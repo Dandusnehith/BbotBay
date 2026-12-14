@@ -14,6 +14,18 @@ def test_health() -> None:
     assert payload["status"] == "ready"
 
 
+def test_brand_asset_is_served() -> None:
+    response = client.get("/static/brand.svg")
+    assert response.status_code == 200
+    assert "<svg" in response.text
+
+
+def test_old_neutral_accent_migrates_to_brand_color() -> None:
+    backend.set_setting("accent", "#c9ced1")
+    backend.init_db()
+    assert backend.get_setting("accent") == "#45a89d"
+
+
 def test_dashboard() -> None:
     response = client.get("/api/dashboard")
     assert response.status_code == 200
