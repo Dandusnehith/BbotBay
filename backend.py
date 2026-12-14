@@ -108,7 +108,7 @@ def init_db() -> None:
         )
         defaults = {
             "theme": "dark",
-            "accent": "#8d7cff",
+            "accent": "#c9ced1",
             "animations": "true",
             "scale": "100",
             "ollama_endpoint": "http://127.0.0.1:11434",
@@ -118,6 +118,10 @@ def init_db() -> None:
         }
         for key, value in defaults.items():
             con.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (key, value))
+        con.execute(
+            "UPDATE settings SET value = ? WHERE key = 'accent' AND value = ?",
+            ("#c9ced1", "#8d7cff"),
+        )
 
 
 init_db()

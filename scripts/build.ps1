@@ -1,8 +1,9 @@
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
-python -m pip install --upgrade -r requirements.txt
+python -m pip install -r requirements.txt
 python -m pytest tests -v
-if (-not (Test-Path ".venv")) {
-    python -m venv .venv
+python -m PyInstaller --name BbotBay --noconsole --onefile --workpath "build\release" --distpath dist --add-data "static;static" app.py
+if (-not (Test-Path "dist\BbotBay.exe")) {
+    throw "PyInstaller completed without producing dist\BbotBay.exe."
 }
-Write-Host "Development build validated. Package with PyInstaller in a future release build."
+Write-Host "Release executable created at dist\BbotBay.exe"

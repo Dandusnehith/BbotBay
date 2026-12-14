@@ -3,12 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BbotBay — AI Creative Workspace</title>
+  <title>BbotBay — Creator Workspace</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <div class="ambient ambient-one"></div>
-  <div class="ambient ambient-two"></div>
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark"><span>B</span></div>
@@ -16,7 +14,7 @@
     </div>
     <nav id="nav" aria-label="Primary navigation">
       <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span><span>Dashboard</span></button>
-      <button class="nav-item" data-page="assistant"><span class="nav-icon">✦</span><span>AI Assistant</span><b class="nav-status"></b></button>
+      <button class="nav-item" data-page="assistant"><span class="nav-icon nav-ai">AI</span><span>AI Assistant</span><b class="nav-status"></b></button>
       <button class="nav-item" data-page="browser"><span class="nav-icon">◎</span><span>Browser Testing</span></button>
       <button class="nav-item" data-page="videos"><span class="nav-icon">▱</span><span>Video Library</span></button>
       <button class="nav-item" data-page="planner"><span class="nav-icon">◫</span><span>Content Planner</span></button>
@@ -46,12 +44,12 @@
 
     <section id="dashboard" class="page active">
       <div class="page-heading">
-        <div><p class="eyebrow">MONDAY WORKSPACE</p><h1>Good to see you, Dandusnehith.</h1></div>
+        <div><p class="eyebrow">YOUR WORKSPACE</p><h1>Welcome back, Dandusnehith.</h1></div>
         <button class="primary-button" data-go="assistant">Ask BbotBay <span>→</span></button>
       </div>
       <div class="status-grid">
         <article class="status-card status-purple">
-          <div class="status-icon">✦</div><div><span>BbotBay AI</span><strong id="ai-card-status">Checking</strong></div><i class="status-led" id="ai-led"></i>
+          <div class="status-icon ai-mark">AI</div><div><span>BbotBay AI</span><strong id="ai-card-status">Checking</strong></div><i class="status-led" id="ai-led"></i>
         </article>
         <article class="status-card">
           <div class="status-icon">⌁</div><div><span>Python backend</span><strong id="backend-card-status">Checking</strong></div><i class="status-led" id="backend-led"></i>
@@ -63,12 +61,11 @@
 
       <div class="dashboard-grid">
         <article class="panel activity-panel">
-          <div class="panel-heading"><div><p class="eyebrow">TODAY</p><h2>Recent activity</h2></div><button class="text-button" data-go="logs">View all</button></div>
+          <div class="panel-heading"><div><p class="eyebrow">RECENT</p><h2>Activity</h2></div><button class="text-button" data-go="logs">View all</button></div>
           <div id="recent-activity" class="activity-list"><div class="loading-row">Loading activity</div></div>
         </article>
         <article class="panel model-panel">
-          <div class="panel-heading"><div><p class="eyebrow">LOCAL INTELLIGENCE</p><h2>AI model</h2></div><button class="icon-button" data-go="settings">⚙</button></div>
-          <div class="model-orb"><span>✦</span></div>
+          <div class="panel-heading"><div><p class="eyebrow">OLLAMA</p><h2>AI model</h2></div><button class="icon-button" data-go="settings">⚙</button></div>
           <div class="model-details"><strong id="dashboard-model">No model selected</strong><small id="dashboard-model-help">Connect Ollama to begin</small></div>
         </article>
         <article class="panel quick-panel">
@@ -95,7 +92,7 @@
       <div class="chat-layout">
         <aside class="chat-history"><div class="panel-heading"><h2>Conversations</h2></div><div id="conversation-list"><button class="conversation active"><span>New conversation</span><small>Ready</small></button></div></aside>
         <article class="chat-panel">
-          <div id="chat-messages" class="chat-messages"><div class="empty-chat"><div class="empty-orb">✦</div><h2>What are we working on?</h2><p>Ask about browser checks, video organization, or content planning.</p></div></div>
+          <div id="chat-messages" class="chat-messages"><div class="empty-chat"><div class="empty-orb">AI</div><h2>What are we working on?</h2><p>Ask about browser checks, video organization, or content planning.</p></div></div>
           <form id="chat-form" class="chat-composer"><textarea id="chat-input" rows="1" placeholder="Message BbotBay"></textarea><button type="submit" class="send-button" title="Send">↑</button></form>
         </article>
       </div>
@@ -144,7 +141,7 @@
       <div class="settings-layout">
         <aside class="settings-nav"><button class="active" data-settings="appearance">Appearance</button><button data-settings="ai">AI & Ollama</button><button data-settings="browser">Browser</button><button data-settings="storage">Storage</button><button data-settings="application">Application</button></aside>
         <div class="settings-content">
-          <article class="settings-panel active" data-settings-panel="appearance"><h2>Appearance</h2><div class="setting-row"><div><strong>Theme</strong><small>Choose the application color scheme</small></div><div class="segment" id="theme-segment"><button data-theme="dark" class="active">Dark</button><button data-theme="light">Light</button></div></div><div class="setting-row"><div><strong>Accent color</strong><small>Used for active controls and highlights</small></div><input id="accent-input" type="color" value="#8d7cff"></div><div class="setting-row"><div><strong>Interface scaling</strong><small>Adjust visual density</small></div><select id="scale-input"><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option></select></div></article>
+          <article class="settings-panel active" data-settings-panel="appearance"><h2>Appearance</h2><div class="setting-row"><div><strong>Theme</strong><small>Choose the application color scheme</small></div><div class="segment" id="theme-segment"><button data-theme="dark" class="active">Dark</button><button data-theme="light">Light</button></div></div><div class="setting-row"><div><strong>Accent color</strong><small>Used for active controls and highlights</small></div><input id="accent-input" type="color" value="#c9ced1"></div><div class="setting-row"><div><strong>Interface scaling</strong><small>Adjust visual density</small></div><select id="scale-input"><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option></select></div></article>
           <article class="settings-panel" data-settings-panel="ai"><h2>AI & Ollama</h2><div class="form-row"><label>Ollama endpoint<input id="ollama-endpoint" type="url" value="http://127.0.0.1:11434"></label><button class="secondary-button" id="test-ollama">Test connection</button></div><label>Model<select id="settings-model"><option value="">No model selected</option></select></label><p id="ollama-message" class="help-text">Ollama must be running locally.</p></article>
           <article class="settings-panel" data-settings-panel="browser"><h2>Browser</h2><label>Microsoft Edge executable<input id="edge-path" type="text" placeholder="Auto-detected"></label><label>EdgeDriver executable<input id="driver-path" type="text" placeholder="Auto-detected"></label><button class="secondary-button" id="refresh-browser">Refresh diagnostics</button></article>
           <article class="settings-panel" data-settings-panel="storage"><h2>Storage</h2><div class="setting-row"><div><strong>Local database</strong><small id="db-location">data\bbotbay.db</small></div></div><button class="secondary-button" id="backup-db">Create backup</button><p id="backup-message" class="help-text"></p></article>

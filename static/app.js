@@ -337,12 +337,13 @@ async function loadSettings() {
     document.body.classList.toggle("light", settings.theme === "light");
     $("#theme-segment").classList;
     $$("[data-theme]").forEach(button => button.classList.toggle("active", button.dataset.theme === settings.theme));
-    $("#accent-input").value = settings.accent || "#8d7cff";
+    $("#accent-input").value = settings.accent || "#c9ced1";
     $("#scale-input").value = settings.scale || "100";
     $("#ollama-endpoint").value = settings.ollama_endpoint || "http://127.0.0.1:11434";
     $("#edge-path").value = settings.edge_path || "";
     $("#driver-path").value = settings.driver_path || "";
-    document.documentElement.style.setProperty("--accent", settings.accent || "#8d7cff");
+    document.documentElement.style.setProperty("--accent", settings.accent || "#c9ced1");
+    document.documentElement.style.zoom = `${settings.scale || "100"}%`;
     loadAssistant();
   } catch (error) { toast(error.message, "error"); }
 }
@@ -373,6 +374,7 @@ $("#save-settings").addEventListener("click", async () => {
     driver_path: $("#driver-path").value,
   };
   document.documentElement.style.setProperty("--accent", values.accent);
+  document.documentElement.style.zoom = `${values.scale}%`;
   try { await api("/api/settings", { method:"POST", body:JSON.stringify({ values }) }); toast("Settings saved", "success"); loadDashboard(); loadBrowser(); } catch (error) { toast(error.message, "error"); }
 });
 
@@ -417,6 +419,7 @@ function debounce(callback, delay) {
   return (...args) => { clearTimeout(timer); timer = setTimeout(() => callback(...args), delay); };
 }
 
+loadSettings();
 loadDashboard();
 loadBrowser();
 setInterval(loadDashboard, 30000);

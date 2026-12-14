@@ -28,6 +28,7 @@ python app.py
 ```
 
 The app is available at `http://127.0.0.1:8765`. The backend binds only to localhost.
+For a packaged Windows executable, run `.\scripts\build.ps1`; the result is `dist\BbotBay.exe`.
 
 ## Microsoft Edge
 
