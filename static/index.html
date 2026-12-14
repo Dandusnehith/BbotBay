@@ -39,7 +39,7 @@
       <div class="top-actions">
         <div class="connection-pill"><i id="backend-dot"></i><span id="backend-label">Backend</span></div>
         <button class="icon-button" id="theme-toggle" title="Toggle theme">☼</button>
-        <button class="avatar" title="Dandusnehith">D</button>
+        <button class="account-email" id="account-button" type="button" title="Sign in or manage your account">Local workspace · Sign in</button>
       </div>
     </header>
 
@@ -49,7 +49,7 @@
         <button class="primary-button" data-go="assistant">Ask BbotBay <span>→</span></button>
       </div>
       <div class="status-grid">
-        <article class="status-card status-teal">
+        <article class="status-card status-ai">
           <div class="status-icon ai-mark">AI</div><div><span>BbotBay AI</span><strong id="ai-card-status">Checking</strong></div><i class="status-led" id="ai-led"></i>
         </article>
         <article class="status-card">
@@ -142,10 +142,10 @@
       <div class="settings-layout">
         <aside class="settings-nav"><button class="active" data-settings="appearance">Appearance</button><button data-settings="ai">AI & Ollama</button><button data-settings="browser">Browser</button><button data-settings="storage">Storage</button><button data-settings="application">Application</button></aside>
         <div class="settings-content">
-          <article class="settings-panel active" data-settings-panel="appearance"><h2>Appearance</h2><div class="setting-row"><div><strong>Theme</strong><small>Choose the application color scheme</small></div><div class="segment" id="theme-segment"><button data-theme="dark" class="active">Dark</button><button data-theme="light">Light</button></div></div><div class="setting-row"><div><strong>Accent color</strong><small>Used for active controls and highlights</small></div><input id="accent-input" type="color" value="#45a89d"></div><div class="setting-row"><div><strong>Interface scaling</strong><small>Adjust visual density</small></div><select id="scale-input"><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option></select></div></article>
+          <article class="settings-panel active" data-settings-panel="appearance"><h2>Appearance</h2><div class="setting-row"><div><strong>Theme</strong><small>Choose the application color scheme</small></div><div class="segment" id="theme-segment"><button data-theme="dark" class="active">Dark</button><button data-theme="light">Light</button></div></div><div class="setting-row"><div><strong>Accent color</strong><small>Used for active controls and highlights</small></div><input id="accent-input" type="color" value="#7d8ba6"></div><div class="setting-row"><div><strong>Interface scaling</strong><small>Adjust visual density</small></div><select id="scale-input"><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option></select></div></article>
           <article class="settings-panel" data-settings-panel="ai"><h2>AI & Ollama</h2><div class="form-row"><label>Ollama endpoint<input id="ollama-endpoint" type="url" value="http://127.0.0.1:11434"></label><button class="secondary-button" id="test-ollama">Test connection</button></div><label>Model<select id="settings-model"><option value="">No model selected</option></select></label><p id="ollama-message" class="help-text">Ollama must be running locally.</p></article>
           <article class="settings-panel" data-settings-panel="browser"><h2>Browser</h2><label>Microsoft Edge executable<input id="edge-path" type="text" placeholder="Auto-detected"></label><label>EdgeDriver executable<input id="driver-path" type="text" placeholder="Auto-detected"></label><button class="secondary-button" id="refresh-browser">Refresh diagnostics</button></article>
-          <article class="settings-panel" data-settings-panel="storage"><h2>Storage</h2><div class="setting-row"><div><strong>Local database</strong><small id="db-location">data\bbotbay.db</small></div></div><button class="secondary-button" id="backup-db">Create backup</button><p id="backup-message" class="help-text"></p></article>
+          <article class="settings-panel" data-settings-panel="storage"><h2>Storage</h2><div class="setting-row"><div><strong>Local database</strong><small id="db-location">data\bbotbay.db</small></div></div><button class="secondary-button" id="backup-db">Create local backup</button><p id="backup-message" class="help-text"></p><div class="cloud-backup"><div class="panel-heading"><div><h3>Private cloud backup</h3><span id="cloud-status" class="cloud-status">Checking connection</span></div></div><p>Sign in with email to keep a private copy of your video library and content plans in your Supabase account. Your desktop AI, browser paths, and settings stay on this computer.</p><p class="help-text">Email confirmations and password resets are sent by Supabase Auth. Configure custom SMTP before inviting users; the default sender only reaches pre-authorized team addresses.</p><div class="cloud-actions"><button class="secondary-button" id="cloud-backup">Back up workspace</button><button class="secondary-button" id="cloud-restore">Restore backup</button></div><button class="text-button account-open" id="account-open" type="button">Sign in or create an account</button></div></article>
           <article class="settings-panel" data-settings-panel="application"><h2>Application</h2><div class="setting-row"><div><strong>Version</strong><small id="app-version">1.0.0</small></div></div><div class="setting-row"><div><strong>Studio</strong><small>DS_DEX_DEV Studios · Dandusnehith</small></div></div></article>
         </div>
       </div>

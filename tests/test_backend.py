@@ -20,10 +20,42 @@ def test_brand_asset_is_served() -> None:
     assert "<svg" in response.text
 
 
-def test_old_neutral_accent_migrates_to_brand_color() -> None:
-    backend.set_setting("accent", "#c9ced1")
+def test_previous_brand_accent_migrates_to_new_neutral_accent() -> None:
+    backend.set_setting("accent", "#45a89d")
     backend.init_db()
-    assert backend.get_setting("accent") == "#45a89d"
+    assert backend.get_setting("accent") == "#7d8ba6"
+
+
+def test_cloud_backup_round_trip_is_validated(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(backend, "DB_PATH", tmp_path / "workspace.db")
+    backend.init_db()
+    snapshot = {
+        "schema_version": 1,
+        "videos": [{"title": "Reference", "url": "https://example.com"}],
+        "content_items": [{"title": "Launch plan", "checklist": ["Outline"]}],
+    }
+
+    response = client.post("/api/workspace/import", json=snapshot)
+    assert response.status_code == 200
+    assert response.json() == {"videos": 1, "content_items": 1}
+    exported = client.get("/api/workspace/export")
+    assert exported.status_code == 200
+    assert exported.json()["videos"][0]["title"] == "Reference"
+    assert exported.json()["content_items"][0]["checklist"] == ["Outline"]
+
+    invalid = {**snapshot, "videos": [{"title": "Invalid", "url": "javascript:alert(1)"}]}
+    rejected = client.post("/api/workspace/import", json=invalid)
+    assert rejected.status_code == 422
+    assert client.get("/api/workspace/export").json()["videos"][0]["title"] == "Reference"
+
+
+def test_supabase_config_never_exposes_a_secret_key(monkeypatch) -> None:
+    monkeypatch.setenv("SUPABASE_URL", "https://project.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_secret_not_for_browsers")
+
+    response = client.get("/api/supabase/config")
+    assert response.status_code == 200
+    assert response.json() == {"configured": False, "url": "", "publishable_key": ""}
 
 
 def test_dashboard() -> None:

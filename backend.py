@@ -11,7 +11,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 import httpx
@@ -108,7 +108,7 @@ def init_db() -> None:
         )
         defaults = {
             "theme": "dark",
-            "accent": "#45a89d",
+            "accent": "#7d8ba6",
             "animations": "true",
             "scale": "100",
             "ollama_endpoint": "http://127.0.0.1:11434",
@@ -120,11 +120,11 @@ def init_db() -> None:
             con.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (key, value))
         con.execute(
             "UPDATE settings SET value = ? WHERE key = 'accent' AND value = ?",
-            ("#45a89d", "#8d7cff"),
+            ("#7d8ba6", "#8d7cff"),
         )
         con.execute(
-            "UPDATE settings SET value = ? WHERE key = 'accent' AND value = ?",
-            ("#45a89d", "#c9ced1"),
+            "UPDATE settings SET value = ? WHERE key = 'accent' AND value IN (?, ?)",
+            ("#7d8ba6", "#c9ced1", "#45a89d"),
         )
 
 
@@ -176,7 +176,7 @@ class ContentInput(BaseModel):
     status: str = "Idea"
     notes: str = ""
     publish_date: str = ""
-    checklist: list[str] = []
+    checklist: list[str] = Field(default_factory=list)
 
 
 class ChatInput(BaseModel):
@@ -193,6 +193,12 @@ class SettingsInput(BaseModel):
     values: dict[str, str]
 
 
+class WorkspaceSnapshot(BaseModel):
+    schema_version: Literal[1] = 1
+    videos: list[VideoInput] = Field(max_length=1000)
+    content_items: list[ContentInput] = Field(max_length=1000)
+
+
 @app.middleware("http")
 async def local_only_and_security(request: Request, call_next):
     host = request.client.host if request.client else ""
@@ -207,6 +213,62 @@ async def local_only_and_security(request: Request, call_next):
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     return {"name": APP_NAME, "version": APP_VERSION, "status": "ready", "time": utc_now()}
+
+
+@app.get("/api/workspace/export")
+def export_workspace() -> dict[str, Any]:
+    with db() as con:
+        videos = [dict(row) for row in con.execute("SELECT * FROM videos ORDER BY id")]
+        content_items = [dict(row) for row in con.execute("SELECT * FROM content_items ORDER BY id")]
+    for item in content_items:
+        try:
+            item["checklist"] = json.loads(item["checklist"])
+        except (TypeError, json.JSONDecodeError):
+            raise HTTPException(status_code=500, detail="A saved content checklist could not be read.")
+    return {
+        "schema_version": 1,
+        "videos": videos,
+        "content_items": content_items,
+    }
+
+
+@app.post("/api/workspace/import")
+def import_workspace(snapshot: WorkspaceSnapshot) -> dict[str, int]:
+    now = utc_now()
+    with db() as con:
+        con.execute("DELETE FROM videos")
+        con.execute("DELETE FROM content_items")
+        for video in snapshot.videos:
+            if not valid_http_url(video.url):
+                raise HTTPException(status_code=422, detail="A saved video URL is invalid.")
+            con.execute(
+                "INSERT INTO videos(title, url, description, category, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (video.title, video.url, video.description, video.category, video.notes, now, now),
+            )
+        for item in snapshot.content_items:
+            con.execute(
+                "INSERT INTO content_items(title, description, tags, status, notes, publish_date, checklist, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (item.title, item.description, item.tags, item.status, item.notes, item.publish_date, json.dumps(item.checklist), now, now),
+            )
+    add_log("Cloud backup", "success", "Restored a workspace backup.")
+    return {"videos": len(snapshot.videos), "content_items": len(snapshot.content_items)}
+
+
+@app.get("/api/supabase/config")
+def supabase_config() -> dict[str, Any]:
+    url = os.getenv("SUPABASE_URL", "https://uyzcezmuqbyepcewmjmy.supabase.co").rstrip("/")
+    publishable_key = os.getenv(
+        "SUPABASE_PUBLISHABLE_KEY",
+        "sb_publishable_kaBe-YRfuxJA6F1ZyyfzhQ_YT2vaFkN",
+    )
+    parsed = urlparse(url)
+    valid_url = parsed.scheme == "https" and bool(parsed.netloc)
+    valid_key = publishable_key.startswith("sb_publishable_")
+    return {
+        "configured": valid_url and valid_key,
+        "url": url if valid_url and valid_key else "",
+        "publishable_key": publishable_key if valid_url and valid_key else "",
+    }
 
 
 @app.get("/api/dashboard")

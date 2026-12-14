@@ -57,6 +57,320 @@ window.addEventListener("keydown", event => {
 
 const pageLoaders = {};
 
+const cloud = { config: null, session: null, user: null };
+const cloudSessionKey = "bbotbay.auth.session.v1";
+let authMode = "signin";
+
+function setCloudStatus(message) {
+  const status = $("#cloud-status");
+  if (status) status.textContent = message;
+}
+
+function syncAccountUI() {
+  const button = $("#account-button");
+  const help = $("#cloud-status");
+  const backup = $("#cloud-backup");
+  const restore = $("#cloud-restore");
+  if (button) button.textContent = cloud.user ? `${cloud.user.email} · Account` : "Local workspace · Sign in";
+  if (help) {
+    help.textContent = !cloud.config?.configured
+      ? "Cloud sign-in is not configured."
+      : cloud.user
+        ? `Signed in as ${cloud.user.email}.`
+        : "Sign in to enable private cloud backups.";
+  }
+  if (backup) backup.disabled = !cloud.config?.configured || !cloud.user;
+  if (restore) restore.disabled = !cloud.config?.configured || !cloud.user;
+}
+
+function clearCloudSession() {
+  cloud.session = null;
+  cloud.user = null;
+  sessionStorage.removeItem(cloudSessionKey);
+  syncAccountUI();
+}
+
+function saveCloudSession(session) {
+  if (!session?.access_token || !session?.refresh_token) throw new Error("Supabase did not return a valid sign-in session.");
+  const expiresAt = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600);
+  cloud.session = { ...session, expires_at: expiresAt };
+  sessionStorage.setItem(cloudSessionKey, JSON.stringify(cloud.session));
+  return cloud.session;
+}
+
+async function supabaseRequest(path, { method = "GET", body, session, headers = {}, redirectTo } = {}) {
+  if (!cloud.config?.configured) throw new Error("Cloud sign-in is not configured for this app.");
+  const requestHeaders = { apikey: cloud.config.publishable_key, ...headers };
+  if (body !== undefined) requestHeaders["Content-Type"] = "application/json";
+  if (session?.access_token) requestHeaders.Authorization = `Bearer ${session.access_token}`;
+  const url = new URL(path, cloud.config.url);
+  if (redirectTo) url.searchParams.set("redirect_to", redirectTo);
+  const response = await fetch(url, {
+    method,
+    headers: requestHeaders,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const responseBody = await response.text();
+  const payload = responseBody ? JSON.parse(responseBody) : null;
+  if (!response.ok) {
+    const message = payload?.msg || payload?.message || payload?.error_description || payload?.hint || payload?.details;
+    throw new Error(message || `Supabase request failed (${response.status}).`);
+  }
+  return payload;
+}
+
+async function refreshCloudSession() {
+  if (!cloud.session?.refresh_token) {
+    clearCloudSession();
+    throw new Error("Your session expired. Sign in again to continue.");
+  }
+  try {
+    const refreshed = await supabaseRequest("/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      body: { refresh_token: cloud.session.refresh_token },
+    });
+    return saveCloudSession(refreshed);
+  } catch (error) {
+    clearCloudSession();
+    throw new Error(`Could not refresh your session. Sign in again. ${error.message}`);
+  }
+}
+
+async function activeCloudSession() {
+  if (!cloud.user || !cloud.session) throw new Error("Sign in to your account before using cloud backup.");
+  if (cloud.session.expires_at <= Math.floor(Date.now() / 1000) + 60) await refreshCloudSession();
+  return cloud.session;
+}
+
+async function currentCloudUser() {
+  const session = await activeCloudSession();
+  try {
+    const user = await supabaseRequest("/auth/v1/user", { session });
+    if (!user?.id || !(user.email_confirmed_at || user.confirmed_at)) {
+      throw new Error("Verify your email address before using cloud backup.");
+    }
+    cloud.user = user;
+    syncAccountUI();
+    return user;
+  } catch (error) {
+    clearCloudSession();
+    if (/verify your email/i.test(error.message)) throw error;
+    throw new Error(`Could not validate your Supabase session. Sign in again. ${error.message}`);
+  }
+}
+
+async function loadCloudConfig() {
+  try {
+    cloud.config = await api("/api/supabase/config");
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const accessToken = fragment.get("access_token");
+    const refreshToken = fragment.get("refresh_token");
+    const recovery = fragment.get("type") === "recovery";
+    const authError = fragment.get("error_description") || fragment.get("error");
+    if (authError) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      toast(`Email verification failed: ${authError}`, "error");
+    }
+    if (accessToken && refreshToken) {
+      saveCloudSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_in: Number(fragment.get("expires_in")) || 3600,
+      });
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (recovery) authMode = "update";
+    } else {
+      try {
+        const saved = sessionStorage.getItem(cloudSessionKey);
+        if (saved) cloud.session = JSON.parse(saved);
+      } catch {
+        clearCloudSession();
+      }
+    }
+    if (cloud.session) {
+      try {
+        await currentCloudUser();
+      } catch (error) {
+        if (authMode !== "update") clearCloudSession();
+        else cloud.user = null;
+      }
+    }
+    syncAccountUI();
+    if (recovery) openAccountModal("update");
+  } catch (error) {
+    cloud.config = { configured: false };
+    syncAccountUI();
+    setCloudStatus(error.message);
+  }
+}
+
+function openAccountModal(mode = "signin") {
+  authMode = mode;
+  const modal = $("#modal");
+  const modalRoot = $("#modal-backdrop");
+  if (cloud.user && mode === "signin") {
+    modal.innerHTML = `<div class="account-dialog"><div class="account-heading"><img src="/static/brand.svg" alt=""><div><h2>Your BbotBay account</h2><p id="account-modal-email"></p></div></div><p class="help-text">Your video library and content plans stay on this computer unless you choose to back them up.</p><div class="modal-actions"><button class="secondary-button" id="account-signout" type="button">Sign out</button><button class="primary-button" data-close type="button">Done</button></div></div>`;
+    $("#account-modal-email").textContent = cloud.user.email || "";
+    modalRoot.hidden = false;
+    $("[data-close]", modal).addEventListener("click", closeModal);
+    $("#account-signout").addEventListener("click", async () => {
+      try {
+        await supabaseRequest("/auth/v1/logout", { method: "POST", session: cloud.session });
+        clearCloudSession();
+        closeModal();
+        toast("Signed out", "success");
+      } catch (error) { toast(error.message, "error"); }
+    });
+    return;
+  }
+
+  const updatingPassword = mode === "update";
+  const isRecovery = mode === "reset";
+  modal.innerHTML = `<div class="account-dialog">
+    <button class="icon-button modal-close" type="button" aria-label="Close">×</button>
+    <div class="account-heading"><img src="/static/brand.svg" alt=""><div><h2>${updatingPassword ? "Choose a new password" : "Welcome to BbotBay"}</h2><p>${updatingPassword ? "Finish resetting your account password." : "Use your email to sign in and back up your workspace."}</p></div></div>
+    ${updatingPassword ? "" : `<div class="auth-switch" role="tablist" aria-label="Account action"><button type="button" data-auth-mode="signin">Sign in</button><button type="button" data-auth-mode="signup">Create account</button><button type="button" data-auth-mode="reset">Reset password</button></div>`}
+    <form class="modal-form" id="account-form">
+      ${updatingPassword ? "" : `<label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>`}
+      ${isRecovery ? "" : `<label>${updatingPassword ? "New password" : "Password"}<input name="password" type="password" autocomplete="${updatingPassword ? "new-password" : "current-password"}" minlength="8" maxlength="128" required></label>`}
+      ${mode === "signup" || updatingPassword ? `<label>Confirm password<input name="password_confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>` : ""}
+      <button class="primary-button" type="submit">${updatingPassword ? "Save new password" : isRecovery ? "Email reset link" : mode === "signup" ? "Create account" : "Sign in"}</button>
+      <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
+    </form>
+  </div>`;
+  modalRoot.hidden = false;
+  $(".modal-close", modal).addEventListener("click", closeModal);
+  $$("[data-auth-mode]", modal).forEach(button => {
+    button.classList.toggle("active", button.dataset.authMode === mode);
+    button.addEventListener("click", () => openAccountModal(button.dataset.authMode));
+  });
+  $("#account-form").addEventListener("submit", submitAccountForm);
+  $("[name=email]", modal)?.focus();
+}
+
+function showAuthMessage(message, isError = false) {
+  const element = $("#auth-message");
+  if (!element) return;
+  element.textContent = message;
+  element.classList.toggle("error", isError);
+}
+
+async function submitAccountForm(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = Object.fromEntries(new FormData(form));
+  const submit = $("button[type=submit]", form);
+  submit.disabled = true;
+  showAuthMessage("Please wait…");
+  try {
+    if (authMode === "signup" || authMode === "update") {
+      if (values.password !== values.password_confirm) throw new Error("The passwords do not match.");
+      if (values.password.length < 8) throw new Error("Use a password with at least 8 characters.");
+    }
+    if (authMode === "signup") {
+      const result = await supabaseRequest("/auth/v1/signup", {
+        method: "POST",
+        body: {
+          email: values.email,
+          password: values.password,
+        },
+        redirectTo: window.location.origin + window.location.pathname,
+      });
+      if (result.access_token) {
+        saveCloudSession(result);
+        const user = await currentCloudUser();
+        if (user.email_confirmed_at || user.confirmed_at) {
+          closeModal();
+          toast("Account created and email verified.", "success");
+        }
+      } else {
+        showAuthMessage("Check your inbox for a verification link, then return here to sign in.");
+      }
+    } else if (authMode === "signin") {
+      const result = await supabaseRequest("/auth/v1/token?grant_type=password", {
+        method: "POST",
+        body: { email: values.email, password: values.password },
+      });
+      saveCloudSession(result);
+      const user = await currentCloudUser();
+      if (!(user.email_confirmed_at || user.confirmed_at)) {
+        clearCloudSession();
+        throw new Error("Verify your email address before signing in.");
+      }
+      closeModal();
+      toast("Signed in. Your workspace stays local until you back it up.", "success");
+    } else if (authMode === "reset") {
+      await supabaseRequest("/auth/v1/recover", {
+        method: "POST",
+        body: { email: values.email },
+        redirectTo: window.location.origin + window.location.pathname,
+      });
+      showAuthMessage("If that email has an account, a password reset link is on its way.");
+    } else if (authMode === "update") {
+      const session = await activeCloudSession();
+      await supabaseRequest("/auth/v1/user", {
+        method: "PUT",
+        session,
+        body: { password: values.password },
+      });
+      closeModal();
+      toast("Password updated. You can sign in with the new password.", "success");
+    }
+    syncAccountUI();
+  } catch (error) {
+    showAuthMessage(error.message, true);
+  } finally {
+    if (submit.isConnected) submit.disabled = false;
+  }
+}
+
+async function saveCloudBackup() {
+  try {
+    const user = await currentCloudUser();
+    const snapshot = await api("/api/workspace/export");
+    if (new Blob([JSON.stringify(snapshot)]).size > 2_000_000) throw new Error("This workspace is too large for a single cloud backup.");
+    const session = await activeCloudSession();
+    await supabaseRequest("/rest/v1/workspace_snapshots?on_conflict=user_id", {
+      method: "POST",
+      session,
+      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      body: { user_id: user.id, snapshot, updated_at: new Date().toISOString() },
+    });
+    setCloudStatus(`Backup saved to your account at ${new Date().toLocaleTimeString()}.`);
+    toast("Private cloud backup saved.", "success");
+  } catch (error) {
+    toast(error.message, "error");
+  }
+}
+
+async function restoreCloudBackup() {
+  if (!confirm("Restore your cloud backup? This replaces the local video library and content plans.")) return;
+  try {
+    const user = await currentCloudUser();
+    const session = await activeCloudSession();
+    const rows = await supabaseRequest(`/rest/v1/workspace_snapshots?select=snapshot,updated_at&user_id=eq.${encodeURIComponent(user.id)}&limit=1`, { session });
+    if (!Array.isArray(rows) || !rows.length) throw new Error("No cloud backup was found for this account.");
+    const snapshot = rows[0].snapshot;
+    if (snapshot?.schema_version !== 1 || !Array.isArray(snapshot.videos) || !Array.isArray(snapshot.content_items)) {
+      throw new Error("This cloud backup is not a supported BbotBay workspace.");
+    }
+    const result = await api("/api/workspace/import", { method: "POST", body: JSON.stringify(snapshot) });
+    setCloudStatus(`Restored backup from ${new Date(rows[0].updated_at).toLocaleString()}.`);
+    closeModal();
+    loadVideos();
+    loadPlanner();
+    loadDashboard();
+    toast(`Restored ${result.videos} videos and ${result.content_items} content plans.`, "success");
+  } catch (error) {
+    toast(error.message, "error");
+  }
+}
+
+$("#account-button").addEventListener("click", () => openAccountModal());
+$("#account-open").addEventListener("click", () => openAccountModal());
+$("#cloud-backup").addEventListener("click", saveCloudBackup);
+$("#cloud-restore").addEventListener("click", restoreCloudBackup);
+
 async function loadDashboard() {
   try {
     const data = await api("/api/dashboard");
@@ -337,12 +651,12 @@ async function loadSettings() {
     document.body.classList.toggle("light", settings.theme === "light");
     $("#theme-segment").classList;
     $$("[data-theme]").forEach(button => button.classList.toggle("active", button.dataset.theme === settings.theme));
-    $("#accent-input").value = settings.accent || "#45a89d";
+    $("#accent-input").value = settings.accent || "#7d8ba6";
     $("#scale-input").value = settings.scale || "100";
     $("#ollama-endpoint").value = settings.ollama_endpoint || "http://127.0.0.1:11434";
     $("#edge-path").value = settings.edge_path || "";
     $("#driver-path").value = settings.driver_path || "";
-    document.documentElement.style.setProperty("--accent", settings.accent || "#45a89d");
+    document.documentElement.style.setProperty("--accent", settings.accent || "#7d8ba6");
     document.documentElement.style.zoom = `${settings.scale || "100"}%`;
     loadAssistant();
   } catch (error) { toast(error.message, "error"); }
@@ -422,4 +736,5 @@ function debounce(callback, delay) {
 loadSettings();
 loadDashboard();
 loadBrowser();
+loadCloudConfig();
 setInterval(loadDashboard, 30000);

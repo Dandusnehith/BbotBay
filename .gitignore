@@ -114,4 +114,8 @@ cookies/
 profiles/
 secrets/
 .env.*
+!.env.example
 *.exe
+supabase/.temp/
+supabase/.branches/
+supabase/.env
